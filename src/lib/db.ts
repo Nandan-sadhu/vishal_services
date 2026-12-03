@@ -430,19 +430,33 @@ function ensureDataDir() {
   }
 }
 
-function getInitialDatabase(): DatabaseSchema {
-  // Pre-seed default super admin: admin@vishalservices.com / VishalAdmin2026!
-  const salt = bcrypt.genSaltSync(10);
-  const passwordHash = bcrypt.hashSync('VishalAdmin2026!', salt);
+function buildDefaultAdmins(): AdminUser[] {
+  const salt1 = bcrypt.genSaltSync(10);
+  const salt2 = bcrypt.genSaltSync(10);
+  const nowIso = new Date().toISOString();
 
-  const defaultAdmin: AdminUser = {
-    id: 'admin-1',
-    email: 'admin@vishalservices.com',
-    name: 'Vishal Sharma (Manager)',
-    role: 'super_admin',
-    passwordHash,
-    createdAt: new Date().toISOString(),
-  };
+  return [
+    {
+      id: 'admin-1',
+      email: 'admin@vishalservices.com',
+      name: 'Vishal Sharma (Manager)',
+      role: 'super_admin',
+      passwordHash: bcrypt.hashSync('VishalAdmin2026!', salt1),
+      createdAt: nowIso,
+    },
+    {
+      id: 'admin-2',
+      email: 'nandan',
+      name: 'Nandan Sadhu (Admin)',
+      role: 'super_admin',
+      passwordHash: bcrypt.hashSync('Nandan@7110', salt2),
+      createdAt: nowIso,
+    },
+  ];
+}
+
+function getInitialDatabase(): DatabaseSchema {
+  const defaultAdmins = buildDefaultAdmins();
 
   const sampleSubmissions: DocumentSubmission[] = [
     {
@@ -527,7 +541,7 @@ function getInitialDatabase(): DatabaseSchema {
   ];
 
   return {
-    admins: [defaultAdmin],
+    admins: defaultAdmins,
     customers: [
       {
         id: 'cust-1',
@@ -583,7 +597,24 @@ export function readDatabase(): DatabaseSchema {
   try {
     const raw = fs.readFileSync(DB_FILE, 'utf-8');
     const parsed = JSON.parse(raw) as DatabaseSchema;
-    // ensure services and settings exist if upgraded
+    // ensure services, settings, and default admins exist if upgraded
+    if (!parsed.admins) {
+      parsed.admins = [];
+    }
+    const existingAdminEmails = new Set(
+      parsed.admins.map((a) => a.email.toLowerCase())
+    );
+    const defaults = buildDefaultAdmins();
+    let adminsAdded = false;
+    for (const def of defaults) {
+      if (!existingAdminEmails.has(def.email.toLowerCase())) {
+        parsed.admins.push(def);
+        adminsAdded = true;
+      }
+    }
+    if (adminsAdded) {
+      writeDatabase(parsed);
+    }
     if (!parsed.services || parsed.services.length === 0) {
       parsed.services = DEFAULT_SERVICES;
     }

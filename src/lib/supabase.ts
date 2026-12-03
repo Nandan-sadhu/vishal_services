@@ -30,6 +30,10 @@ export function getSupabaseAdmin(): SupabaseClient {
       persistSession: false,
       autoRefreshToken: false,
     },
+    global: {
+      // Prevent Next.js 14 from caching Supabase PostgREST GET requests in Data Cache
+      fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
+    },
   });
 
   return cachedAdminClient;

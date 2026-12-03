@@ -2,12 +2,12 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Mail, KeyRound, Printer, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Lock, User, KeyRound, AlertCircle, ArrowRight } from 'lucide-react';
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('admin@vishalservices.com');
-  const [password, setPassword] = useState('VishalAdmin2026!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -64,16 +64,17 @@ export default function AdminLoginPage() {
 
           <div className="space-y-1.5">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-              Staff Email Address
+              Staff Email / User ID
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                type="email"
+                type="text"
                 required
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@vishalservices.com"
+                placeholder="Enter email or user ID"
                 className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
@@ -88,19 +89,13 @@ export default function AdminLoginPage() {
               <input
                 type="password"
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
+                placeholder="Enter password"
                 className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-          </div>
-
-          {/* Pre-seeded credentials banner for convenience */}
-          <div className="bg-blue-50/80 p-3 rounded-xl border border-blue-200 text-xs text-slate-600">
-            <p className="font-bold text-blue-900 mb-0.5">Pre-Seeded Credentials:</p>
-            <p>Email: <span className="font-mono text-blue-700 font-semibold">admin@vishalservices.com</span></p>
-            <p>Password: <span className="font-mono text-blue-700 font-semibold">VishalAdmin2026!</span></p>
           </div>
 
           <button

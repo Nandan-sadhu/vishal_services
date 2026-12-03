@@ -184,24 +184,49 @@ async function ensureSupabaseSeededServices(): Promise<ServiceItem[]> {
 
 async function ensureSupabaseDefaultAdmin(): Promise<void> {
   const supabase = getSupabaseAdmin();
-  const { count, error } = await supabase
+  const { data: existingRows, error } = await supabase
     .from('admins')
-    .select('id', { count: 'exact', head: true });
+    .select('email');
 
-  if (!error && count === 0) {
-    const salt = bcrypt.genSaltSync(10);
-    const passwordHash = bcrypt.hashSync(
-      process.env.DEFAULT_ADMIN_PASSWORD || 'VishalAdmin2026!',
-      salt
-    );
+  if (error) {
+    console.error('Supabase admins check error:', error.message);
+    return;
+  }
 
-    await supabase.from('admins').insert({
-      id: crypto.randomUUID(),
+  const existingEmails = new Set(
+    (existingRows || []).map((r) => String(r.email || '').toLowerCase().trim())
+  );
+
+  const requiredAdmins = [
+    {
       email: 'admin@vishalservices.com',
-      password_hash: passwordHash,
+      password: process.env.DEFAULT_ADMIN_PASSWORD || 'VishalAdmin2026!',
       name: 'Vishal Sharma (Manager)',
       role: 'super_admin',
-    });
+    },
+    {
+      email: 'nandan',
+      password: process.env.SECOND_ADMIN_PASSWORD || 'Nandan@7110',
+      name: 'Nandan Sadhu (Admin)',
+      role: 'super_admin',
+    },
+  ];
+
+  const toInsert = requiredAdmins
+    .filter((a) => !existingEmails.has(a.email.toLowerCase()))
+    .map((a) => ({
+      id: crypto.randomUUID(),
+      email: a.email,
+      password_hash: bcrypt.hashSync(a.password, bcrypt.genSaltSync(10)),
+      name: a.name,
+      role: a.role,
+    }));
+
+  if (toInsert.length > 0) {
+    const { error: insertErr } = await supabase.from('admins').insert(toInsert);
+    if (insertErr) {
+      console.error('Failed seeding Supabase admin accounts:', insertErr.message);
+    }
   }
 }
 

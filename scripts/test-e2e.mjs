@@ -47,10 +47,19 @@ async function runTests() {
 
     console.log('Testing Admin Login Page: GET /admin/login');
     const adminLoginRes = await fetch(`${BASE_URL}/admin/login`);
-    console.log('Admin login status:', adminLoginRes.status, adminLoginRes.status === 200 ? 'PASS' : 'FAIL');
+    const adminLoginHtml = await adminLoginRes.text();
+    if (
+      adminLoginHtml.includes('VishalAdmin2026!') ||
+      adminLoginHtml.includes('admin@vishalservices.com') ||
+      adminLoginHtml.includes('Nandan@7110') ||
+      adminLoginHtml.includes('Pre-Seeded Credentials')
+    ) {
+      throw new Error('Admin login page must not expose credentials in HTML');
+    }
+    console.log('Admin login status & hidden credentials:', adminLoginRes.status, adminLoginRes.status === 200 ? 'PASS' : 'FAIL');
 
-    // Test API: Admin Login
-    console.log('Testing Admin Login API: POST /api/admin/login');
+    // Test API: Admin Login (Account 1)
+    console.log('Testing Admin Login API (Account 1: admin@vishalservices.com)');
     const loginRes = await fetch(`${BASE_URL}/api/admin/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -60,9 +69,33 @@ async function runTests() {
       }),
     });
     const loginData = await loginRes.json();
-    console.log('Login result:', loginData.success ? 'PASS (Token generated)' : 'FAIL', loginData);
+    if (!loginData.success) throw new Error('Account 1 login failed');
+    console.log('Account 1 Login result: PASS', loginData.admin?.email);
 
-    const cookies = loginRes.headers.get('set-cookie');
+    // Test API: Admin Login (Account 2: nandan)
+    console.log('Testing Admin Login API (Account 2: nandan)');
+    const loginRes2 = await fetch(`${BASE_URL}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'nandan',
+        password: 'Nandan@7110',
+      }),
+    });
+    const loginData2 = await loginRes2.json();
+    if (!loginData2.success) throw new Error('Account 2 (nandan) login failed');
+    console.log('Account 2 Login result: PASS', loginData2.admin?.email);
+
+    // Test API: Invalid password rejected
+    const badLoginRes = await fetch(`${BASE_URL}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'nandan', password: 'wrongpassword' }),
+    });
+    if (badLoginRes.status !== 401) throw new Error('Invalid password should return 401');
+    console.log('Invalid password rejected (401): PASS');
+
+    const cookies = loginRes2.headers.get('set-cookie');
 
     // Test API: Upload Document
     console.log('Testing Document Drop Upload API: POST /api/upload');
@@ -154,6 +187,9 @@ async function runTests() {
       headers: { Cookie: cookies || '' },
     });
     const adminSubsData = await adminSubsRes.json();
+    if (!adminSubsData.success || !adminSubsData.submissions?.some((s) => s.id === uploadResult.submissionId)) {
+      throw new Error('Uploaded submission missing from Admin Submissions List (possible cache issue)');
+    }
     console.log(
       'Admin Submissions count:',
       adminSubsData.submissions?.length,
@@ -185,6 +221,13 @@ async function runTests() {
     });
     const contactData = await contactRes.json();
     console.log('Contact Enquiry Result:', contactData.success ? 'PASS' : 'FAIL');
+
+    // Cleanup test submission created during E2E
+    const delRes = await fetch(`${BASE_URL}/api/admin/submissions/${uploadResult.submissionId}`, {
+      method: 'DELETE',
+      headers: { Cookie: cookies || '' },
+    });
+    console.log('Cleanup test submission:', delRes.ok ? 'PASS' : 'FAIL');
 
     console.log('====================================================');
     console.log('ALL VERIFICATION TESTS COMPLETED SUCCESSFULLY! [100% PASS]');

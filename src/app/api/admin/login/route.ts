@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
 
     if (!email || !password) {
       return NextResponse.json(
-        { error: 'Please enter both email address and password.' },
+        { error: 'Please enter both email / user ID and password.' },
         { status: 400 }
       );
     }
